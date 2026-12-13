@@ -225,6 +225,7 @@ details.guide ol { padding-left: 20px; margin: 8px 0; display: flex; flex-direct
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <symbol id="i-layers" viewBox="0 0 24 24"><path d="M12 3 2 8l10 5 10-5-10-5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="m2 13 10 5 10-5M2 17.5 12 22l10-4.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
   <symbol id="i-loc" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3" stroke="currentColor" stroke-width="2"/></symbol>
+  <symbol id="i-layout" viewBox="0 0 24 24"><path d="M3 4h18v16H3zM15 4v16M15 9h6M6 16l3-5 3 5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
   <symbol id="i-fit" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
   <symbol id="i-compass" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="m12 5 3 7h-6z" fill="#d33"/><path d="m12 19-3-7h6z" fill="currentColor"/></symbol>
   <symbol id="i-ruler" viewBox="0 0 24 24"><path d="m3 17 14-14 4 4L7 21z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="m7 13 2 2M10 10l2 2M13 7l2 2" stroke="currentColor" stroke-width="2"/></symbol>
@@ -265,6 +266,7 @@ details.guide ol { padding-left: 20px; margin: 8px 0; display: flex; flex-direct
     <div class="float fabcol" id="rt">
       <button type="button" class="fab" id="compassBtn" aria-label="Kompas, inklinometer, matahari & bulan"><svg class="i"><use href="#i-compass"/></svg></button>
       <button type="button" class="fab" id="measureBtn" aria-label="Ukur jarak dan luas" aria-pressed="false"><svg class="i"><use href="#i-ruler"/></svg></button>
+      <button type="button" class="fab" id="layoutBtn" aria-label="Layout peta (cetak PDF atau gambar)" title="Layout peta"><svg class="i"><use href="#i-layout"/></svg></button>
       <button type="button" class="fab" id="fitBtn" aria-label="Tampilkan semua objek"><svg class="i"><use href="#i-fit"/></svg></button>
       <button type="button" class="fab" id="locBtn" aria-label="Ke posisi saya" aria-pressed="false"><svg class="i"><use href="#i-loc"/></svg></button>
     </div>
@@ -329,6 +331,7 @@ details.guide ol { padding-left: 20px; margin: 8px 0; display: flex; flex-direct
 
 <script src="vendor/leaflet.js"></script>
 <script src="vendor/navtools.js"></script>
+<script src="layout-peta.js"></script>
 <script>
 'use strict';
 // Diisi tanggal dan kode versi oleh workflow GitHub Pages saat diterbitkan.
@@ -1398,6 +1401,10 @@ async function renderData() {
         <div class="field w"><label for="p-nama">Nama surveyor</label><input type="text" id="p-nama" value="${esc(S.profile.nama)}"></div>
         <div class="field w"><span class="lbl">Format koordinat</span><div class="chips">${FMT.map(k => `<button type="button" class="chip" data-fmt="${k}" aria-pressed="${coordFmt === k}">${esc(FMT_LABEL[k])}</button>`).join('')}</div></div>
       </div></section>
+    <section class="section"><h2>Layout peta</h2>
+      <p class="note">Susun lembar peta siap cetak: judul, legenda, skala, arah utara, grid koordinat, peta inset, sumber, dan logo. Simpan sebagai PDF, PNG, atau JPEG.</p>
+      <button type="button" class="btn block" data-d="layout">Buat layout peta</button>
+    </section>
     <section class="section"><h2>Ekspor</h2>
       <p class="note">${fs.length} objek (${fs.filter(f => f.type === 'point').length} titik, ${fs.filter(f => f.type === 'line').length} garis, ${fs.filter(f => f.type === 'area').length} area) dan ${ph.length} foto di HP ini. Kirim cadangan setiap malam.</p>
       <div class="row"><button type="button" class="btn" data-d="zip-share">Bagikan paket lengkap</button><button type="button" class="btn ghost" data-d="zip">Simpan paket lengkap</button></div>
@@ -1448,6 +1455,7 @@ dataPage.addEventListener('click', async ev => {
   if (a === 'install') doInstall();
   else if (a === 'upd') manualUpdate(b);
   else if (a.startsWith('ai')) aiAction(a, b);
+  else if (a === 'layout') openLayout();
   else if (a === 'zip' || a === 'zip-share') exportZip(a === 'zip-share');
   else if (a === 'shp') exportSHP();
   else if (a === 'kmz') exportKMZ();
@@ -1466,6 +1474,35 @@ dataPage.addEventListener('click', async ev => {
     stopNav(); drawAll(); renderData(); toast('Semua objek dihapus');
   }
 });
+
+/* ================= Layout peta ================= */
+/* Objek yang tampil di peta dikelompokkan per jenis dan habitat (satu baris legenda per kelompok),
+   ditambah layer acuan. Penyusunan dan ekspornya ada di layout-peta.js. */
+async function openLayout() {
+  const groups = new Map();
+  sorted().filter(layerVisible).forEach(f => {
+    const hab = asList(f.habitat)[0] || '', id = f.type + ':' + hab;
+    if (!groups.has(id)) groups.set(id, { id, name: hab && HAB[hab] ? HAB[hab].l : { point: 'Titik survei', line: 'Garis survei', area: 'Area survei' }[f.type], color: habColor(f.habitat), kind: f.type === 'area' ? 'polygon' : f.type, geojson: { type: 'FeatureCollection', features: [] } });
+    groups.get(id).geojson.features.push({ type: 'Feature', properties: { _label: f.nama ? `${f.kode} ${f.nama}` : f.kode }, geometry: geomOf(f) });
+  });
+  const layers = [...groups.values()];
+  const refs = await pdbAll('ref').catch(() => []);
+  refs.filter(r => !hiddenRefs.has(r.id)).forEach(r => {
+    [['polygon', /Polygon/], ['line', /Line/], ['point', /Point/]].forEach(([kind, re]) => {
+      const features = r.geojson.features.filter(x => x.geometry && re.test(x.geometry.type)).map(x => ({ type: 'Feature', properties: {}, geometry: x.geometry }));
+      if (features.length) layers.push({ id: `ref:${r.id}:${kind}`, name: r.name, color: '#e8a400', kind, dashed: true, alpha: 0.08, label: false, geojson: { type: 'FeatureCollection', features } });
+    });
+  });
+  const t = sorted().map(f => new Date(f.t * 1000)), d = x => `${pad(x.getDate())}/${pad(x.getMonth() + 1)}/${x.getFullYear()}`;
+  const tanggal = t.length ? (d(t[0]) === d(t[t.length - 1]) ? d(t[0]) : `${d(t[0])} sampai ${d(t[t.length - 1])}`) : d(new Date());
+  const c = map.getCenter();
+  LayoutPeta.open({
+    app: 'peta-survei', layers, view: { lat: c.lat, lon: c.lng, zoom: map.getZoom() },
+    title: `PETA SURVEI\n${S.profile.proyek || 'Pemetaan lapangan'}`,
+    source: `Survei lapangan ${tanggal}${S.profile.nama ? ', surveyor ' + S.profile.nama : ''}. Koordinat GPS/digitasi, datum WGS 84.`,
+  });
+}
+$('layoutBtn').addEventListener('click', openLayout);
 
 /* ================= Ekspor ================= */
 function slug(s) { return String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''); }
