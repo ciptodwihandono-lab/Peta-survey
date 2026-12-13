@@ -1495,9 +1495,9 @@ async function openLayout() {
   });
   const t = sorted().map(f => new Date(f.t * 1000)), d = x => `${pad(x.getDate())}/${pad(x.getMonth() + 1)}/${x.getFullYear()}`;
   const tanggal = t.length ? (d(t[0]) === d(t[t.length - 1]) ? d(t[0]) : `${d(t[0])} sampai ${d(t[t.length - 1])}`) : d(new Date());
-  const c = map.getCenter();
+  const c = map.getCenter(), b = map.getBounds();
   LayoutPeta.open({
-    app: 'peta-survei', layers, view: { lat: c.lat, lon: c.lng, zoom: map.getZoom() },
+    app: 'peta-survei', layers, view: { lat: c.lat, lon: c.lng, zoom: map.getZoom(), bounds: [b.getWest(), b.getSouth(), b.getEast(), b.getNorth()] },
     title: `PETA SURVEI\n${S.profile.proyek || 'Pemetaan lapangan'}`,
     source: `Survei lapangan ${tanggal}${S.profile.nama ? ', surveyor ' + S.profile.nama : ''}. Koordinat GPS/digitasi, datum WGS 84.`,
   });
