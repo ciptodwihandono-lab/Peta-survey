@@ -531,7 +531,7 @@ map.on('move', () => { if (crossOn()) updateHud(); });
 
 const citraAman = l => (window.CitraAman ? CitraAman(l) : l);
 function onlineLayer(kind, cors) {
-  if (kind === 'sat') return citraAman(L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom: 21, maxNativeZoom: 18, attribution: 'Citra: Esri, Maxar, Earthstar Geographics', crossOrigin: cors ? 'anonymous' : undefined }));
+  if (kind === 'sat') return citraAman(L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom: 21, maxNativeZoom: 19, attribution: 'Citra: Esri, Maxar, Earthstar Geographics', crossOrigin: cors ? 'anonymous' : undefined }));
   if (kind === 'osm') return L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 21, maxNativeZoom: 19, attribution: '© OpenStreetMap contributors', crossOrigin: cors ? 'anonymous' : undefined });
   return null;
 }
@@ -551,7 +551,7 @@ let base = { kind: pref('base', 'sat') }, baseLayers = [], baseCors = true, tile
 function setBase(kind) {
   baseLayers.forEach(l => map.removeLayer(l)); baseLayers = [];
   base.kind = kind; setPref('base', kind); tileErrors = 0;
-  const addOnline = k => { const l = onlineLayer(k, baseCors); if (!l) return; l.on('tileerror', e => { if (e.coords.z < 17 && navigator.onLine && baseCors && ++tileErrors > 12) { baseCors = false; setBase(base.kind); } }); l.addTo(map); baseLayers.push(l); };
+  const addOnline = k => { const l = onlineLayer(k, baseCors); if (!l) return; l.on('tileerror', e => { if (e.coords.z + (l.options.zoomOffset || 0) < 17 && navigator.onLine && baseCors && ++tileErrors > 12) { baseCors = false; setBase(base.kind); } }); l.addTo(map); baseLayers.push(l); };
   if (kind.startsWith('off:')) {
     const m = MAPS.find(x => x.id === kind.slice(4));
     if (!m) { setBase('sat'); return; }
