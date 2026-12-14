@@ -353,6 +353,7 @@ details.guide ol { padding-left: 20px; margin: 8px 0; display: flex; flex-direct
 <script src="vendor/leaflet.js"></script>
 <script src="vendor/navtools.js"></script>
 <script src="layer-katalog.js"></script>
+<script src="layer-pembaruan.js"></script>
 <script src="layer-tematik.js"></script>
 <script src="layout-peta.js"></script>
 <script>
@@ -1525,7 +1526,8 @@ async function openLayout() {
   LayoutPeta.open({
     app: 'peta-survei', over: TEMA ? TEMA.aktif() : null, layers, view: { lat: c.lat, lon: c.lng, zoom: map.getZoom(), bounds: [b.getWest(), b.getSouth(), b.getEast(), b.getNorth()] },
     title: `PETA SURVEI\n${S.profile.proyek || 'Pemetaan lapangan'}`,
-    source: `Survei lapangan ${tanggal}${S.profile.nama ? ', surveyor ' + S.profile.nama : ''}. Koordinat GPS/digitasi, datum WGS 84.`,
+    // Kalimat survei hanya bila sudah ada objek; tanpa itu kotak Sumber cukup berisi kredit peta.
+    source: t.length ? `Survei lapangan ${tanggal}${S.profile.nama ? ', surveyor ' + S.profile.nama : ''}. Koordinat GPS/digitasi, datum WGS 84.` : '',
   });
 }
 $('layoutBtn').addEventListener('click', openLayout);
