@@ -357,6 +357,7 @@ details.guide ol { padding-left: 20px; margin: 8px 0; display: flex; flex-direct
 <script src="layer-tematik.js"></script>
 <script src="layout-peta.js"></script>
 <script src="citra-aman.js"></script>
+<script src="nama-jalan.js"></script>
 <script src="nama-lokal.js"></script>
 <script src="cari-big.js"></script>
 <script>
@@ -561,7 +562,15 @@ function setBase(kind) {
     l.addTo(map); baseLayers.push(l);
   } else addOnline(kind);
   baseLayers.forEach((l, i) => { if (i === 0) l.bringToBack(); });
+  aturNamaJalan();
   updateMapChip();
+}
+/* Nama jalan, sungai, dan tempat di atas citra satelit; bisa dimatikan di panel lapisan. */
+let namaJalan = null;
+function aturNamaJalan() {
+  const mau = base.kind === 'sat' && window.NamaJalan && pref('namaJalan', true);
+  if (mau) (namaJalan || (namaJalan = NamaJalan.lapisan())).addTo(map);
+  else if (namaJalan) map.removeLayer(namaJalan);
 }
 
 const featLayer = L.featureGroup().addTo(map);
@@ -1088,6 +1097,7 @@ async function renderLayers() {
       ${MAPS.map(m => opt('off:' + m.id, m.name, `${KIND_LABEL[m.kind] || 'Peta offline'} · zoom ${m.minzoom}–${m.maxzoom} · ${fmtMB(m.bytes)}`, '<span class="badge off">offline</span>')).join('')}
       ${opt('none', 'Polos', 'Tanpa peta dasar; tetap bisa memetakan dengan GPS')}
     </div>
+    <label class="opt"><input type="checkbox" id="lpNama" ${pref('namaJalan', true) ? 'checked' : ''}><span class="main"><span class="t">Nama jalan &amp; tempat di citra satelit</span><br><span class="s">Data OpenStreetMap; yang pernah tampil tersimpan</span></span></label>
     <button type="button" class="btn ghost block" id="lpTema">Layer tematik (kehutanan, BIG, global)${TEMA && Object.keys(TEMA.aktif()).length ? ` · ${Object.keys(TEMA.aktif()).length} aktif` : ''}</button>
     <button type="button" class="btn ghost block" id="lpImport">+ Impor peta (GeoPDF, GeoTIFF, KMZ, MBTiles)</button>
     <h2>Lapisan objek</h2>
@@ -1106,6 +1116,7 @@ $('lpanel').addEventListener('change', ev => {
   const t = ev.target;
   if (t.name === 'base') { setBase(t.value); const m = MAPS.find(x => 'off:' + x.id === t.value); if (m && !map.getBounds().intersects(L.latLngBounds([m.bounds[1], m.bounds[0]], [m.bounds[3], m.bounds[2]]))) zoomToMap(m); }
   else if (t.dataset.lyr) { const l = S.layers.find(x => x.id === t.dataset.lyr); if (l) { l.visible = t.checked; save(); drawAll(); } }
+  else if (t.id === 'lpNama') { setPref('namaJalan', t.checked); aturNamaJalan(); }
   else if (t.id === 'lpFeats') { showFeats = t.checked; setPref('feats', showFeats); if (showFeats) featLayer.addTo(map); else map.removeLayer(featLayer); }
   else if (t.id === 'lpLabels') { showLabels = t.checked; setPref('labels', showLabels); lastPerm = tooltipPermanent(); drawAll(); }
   else if (t.dataset.ref) { if (t.checked) hiddenRefs.delete(t.dataset.ref); else hiddenRefs.add(t.dataset.ref); setPref('hiddenRefs', [...hiddenRefs]); drawRefs(false); }
