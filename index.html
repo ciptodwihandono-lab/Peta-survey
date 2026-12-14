@@ -952,7 +952,7 @@ function renderSearch() {
       if (out.filter(o => o.grp === 'Layer acuan').length < 20) out.push(hit('Layer acuan', { kind: 'ref', lat: b.getCenter().lat, lon: b.getCenter().lng, bounds: f.geometry.type === 'Point' ? null : b, label: String(n), sub: r.name, color: '#c9a400' }));
     }));
     if (big.q === q && big.k) {
-      big.k.desa.hasil.forEach(h => out.push(hit('Desa dan kelurahan (BIG)', { ...h, kind: 'place' })));
+      big.k.desa.hasil.forEach(h => out.push(hit(big.k.desa.mirip ? 'Desa bernama mirip (BIG)' : 'Desa dan kelurahan (BIG)', { ...h, kind: 'place' })));
       big.k.rupa.hasil.forEach(h => out.push(hit('Dusun, kampung, nama rupabumi (BIG)', { ...h, kind: 'place' })));
     }
     if (onlineHits && onlineQ === q) onlineHits.forEach(p => out.push(hit('Tempat (OpenStreetMap)', p)));
@@ -961,6 +961,7 @@ function renderSearch() {
   out.forEach(o => { if (o.grp !== last) { html += `<div class="grp">${esc(o.grp)}</div>`; last = o.grp; } html += o.html; });
   if (!c && big.q === q && big.k) {
     const k = big.k, info = t => { html += `<div class="msg">${t}</div>`; };
+    if (k.desa.mirip) info('Nama itu tidak tercatat sebagai desa; yang tampil desa dengan nama mirip. Tandai lokasinya dan beri nama, supaya bisa dicari lagi.');
     if (k.desa.sibuk) info('Desa/kelurahan: mencari di server BIG…');
     if (k.rupa.sibuk) info('Dusun dan kampung: mencari di server BIG…');
     if (k.desa.galat || k.rupa.galat) info('Server BIG tidak menjawab. Tekan Enter untuk mencoba lagi.');
