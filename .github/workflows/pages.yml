@@ -27,7 +27,7 @@ jobs:
       - name: Susun situs
         run: |
           mkdir _site
-          cp -r index.html layer-tematik.js layout-peta.js peta-3d.html sw.js manifest.webmanifest icon.svg icon-*.png apple-touch-icon.png vendor _site/
+          cp -r index.html layer-tematik.js layer-katalog.js layout-peta.js peta-3d.html sw.js manifest.webmanifest icon.svg icon-*.png apple-touch-icon.png vendor _site/
           BUILD="$(TZ=Asia/Jakarta date '+%d-%m-%Y %H:%M') WIB · ${GITHUB_SHA::7}"
           sed -i "s|__BUILD__|$BUILD|" _site/index.html
       - uses: actions/configure-pages@v5
