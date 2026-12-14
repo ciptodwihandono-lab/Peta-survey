@@ -873,6 +873,8 @@ function fromUTM(zone, south, E, N) {
 /* Mengenali koordinat yang diketik: "-1.17, 104.37", "1°10'12" LS 104°22' BT", "S1 10.2 E104 22.5", "48M 412345 9870654". */
 function parseCoord(q) {
   q = q.trim(); if (!q) return null;
+  const tautan = window.CariBIG && CariBIG.dariTautan(q);
+  if (tautan) return tautan.pendek ? null : tautan;
   const um = q.match(/^(\d{1,2})\s*([C-HJ-NP-X])?\s+(\d{5,7}(?:[.,]\d+)?)\s*(?:m\s*)?(?:[TE]\b)?[\s,;]+(\d{6,8}(?:[.,]\d+)?)\s*(?:m\s*)?(?:[UN]\b)?$/i);
   if (um) {
     const zone = +um[1], E = +um[3].replace(',', '.'), N = +um[4].replace(',', '.');
@@ -971,10 +973,14 @@ function renderSearch() {
     if (navigator.onLine && q.length >= 3) html += `<button type="button" class="hit" data-online="1"><svg class="i"><use href="#i-search"/></svg><span class="main"><span class="t">Cari tempat “${esc(q)}”</span><br><span class="s">Desa, dusun, kampung, sungai, kota (BIG dan OpenStreetMap; perlu sinyal)</span></span></button>`;
     else if (!out.length) html += `<div class="msg">${navigator.onLine ? 'Tidak ada yang cocok.' : 'Tidak ada yang cocok di HP ini. Pencarian nama tempat butuh sinyal; koordinat dan objek tetap bisa dicari tanpa sinyal.'}</div>`;
   }
+  if (!c && q.length >= 3 && window.CariBIG) {
+    if (CariBIG.dariTautan(q)) html = `<div class="msg">${CariBIG.PESAN_PENDEK}</div>`;
+    else html += `<div class="msg">${CariBIG.PESAN_LUAR}</div>` + CariBIG.luar(q).map(([nama, alamat]) => `<a class="hit" style="text-decoration:none;color:inherit" href="${alamat}" target="_blank" rel="noopener"><svg class="i"><use href="#i-search"/></svg><span class="main"><span class="t">${nama} ↗</span></span></a>`).join('');
+  }
   $('sres').innerHTML = html;
 }
 async function searchOnline(q) {
-  if (!q || q.length < 3) return;
+  if (!q || q.length < 3 || (window.CariBIG && CariBIG.dariTautan(q))) return;
   if (!navigator.onLine) { toast('Tidak ada sinyal. Cari koordinat atau objek, atau coba lagi saat online.'); return; }
   big = { q, k: null };
   if (window.CariBIG) CariBIG.cari(q, map.getCenter(), k => { if (big.q !== q) return; big.k = k; if ($('sq').value.trim() === q) renderSearch(); });
