@@ -358,6 +358,7 @@ details.guide ol { padding-left: 20px; margin: 8px 0; display: flex; flex-direct
 <script src="layout-peta.js"></script>
 <script src="citra-aman.js"></script>
 <script src="nama-jalan.js"></script>
+<script src="pusat-data.js"></script>
 <script src="nama-lokal.js"></script>
 <script src="cari-big.js"></script>
 <script>
@@ -1491,6 +1492,10 @@ async function renderData() {
       <p class="note">Susun lembar peta siap cetak: judul, legenda, skala, arah utara, grid koordinat, peta inset, sumber, dan logo. Simpan sebagai PDF, PNG, atau JPEG.</p>
       <button type="button" class="btn block" data-d="layout">Buat layout peta</button>
     </section>
+    <section class="section"><h2>Pusat Data</h2>
+      <p class="note">Alat analisis yang berjalan di HP/laptop ini tanpa internet: periksa kualitas data, tandai data sensitif dan ekspor dengan koordinat dikaburkan, dashboard ringkasan, dan tanya data dengan bahasa biasa.</p>
+      <div class="row"><button type="button" class="btn" data-d="pd:kualitas">Cek kualitas data</button><button type="button" class="btn ghost" data-d="pd:sensitif">Data sensitif</button><button type="button" class="btn ghost" data-d="pd:dashboard">Dashboard</button><button type="button" class="btn ghost" data-d="pd:tanya">Tanya data</button></div>
+    </section>
     <section class="section"><h2>Ekspor</h2>
       <p class="note">${fs.length} objek (${fs.filter(f => f.type === 'point').length} titik, ${fs.filter(f => f.type === 'line').length} garis, ${fs.filter(f => f.type === 'area').length} area) dan ${ph.length} foto di HP ini. Kirim cadangan setiap malam.</p>
       <div class="row"><button type="button" class="btn" data-d="zip-share">Bagikan paket lengkap</button><button type="button" class="btn ghost" data-d="zip">Simpan paket lengkap</button></div>
@@ -1526,6 +1531,26 @@ async function renderData() {
   if ('caches' in window) caches.open('peta-tiles').then(c => c.keys()).then(k => { const el = $('tileInfo'); if (el) el.textContent = `${k.length.toLocaleString('id-ID')} potongan peta online tersimpan dari tampilan sebelumnya.`; }).catch(() => {});
   if (navigator.storage && navigator.storage.estimate) navigator.storage.estimate().then(e => { const el = $('storeInfo'); if (el && e.quota) el.textContent = `Terpakai ${fmtMB(e.usage)} dari ±${(e.quota / 1073741824).toFixed(1).replace('.', ',')} GB yang tersedia untuk aplikasi.`; }).catch(() => {});
 }
+/* Pusat Data (pusat-data.js): adapter yang menyajikan objek peta sebagai catatan seragam. */
+if (window.PusatData) PusatData.pasang({
+  app: 'peta-survei', judul: 'Pusat Data Peta Survei', kategoriLabel: 'Habitat', grupLabel: 'lapisan',
+  wajib: [['habitat', 'Habitat'], ['kondisi', 'Kondisi']],
+  contoh: ['berapa jumlah objek', 'objek apa saja di mangrove', 'tampilkan objek bermasalah', 'berapa objek bulan ini'],
+  records() {
+    return Object.values(S.features).map(f => {
+      const hs = asList(f.habitat), c = f.coords || [], st = c.length ? stats(f) : { lat: null, lon: null, n: 0 }, d = new Date((f.t || 0) * 1000);
+      return {
+        id: f.id, kode: f.kode, grup: layerName(layerOf(f)), lokasi: S.profile.proyek || '', tipe: f.type === 'point' ? 'titik' : f.type === 'line' ? 'garis' : 'area',
+        nama: f.nama || '', kategori: hs.length ? (HAB[hs[0]] ? HAB[hs[0]].l : hs[0]) : '', habitat: hs.map(k => HAB[k] ? HAB[k].l : k).join('; '),
+        kondisi: (KONDISI.find(k => k[0] === f.kondisi) || ['', ''])[1], ancaman: (f.ancaman || []).map(a => (ANCAMAN.find(x => x[0] === a) || [a, a])[1]),
+        lat: st.lat, lon: st.lon, acc: f.type === 'point' ? c[2] || null : null, n: st.n, geom: c.length ? geomOf(f) : null,
+        tanggal: f.t ? `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` : '', oleh: f.by || S.profile.nama || '',
+        catatan: [f.catatan, f.deskripsi].filter(Boolean).join(' · '),
+      };
+    });
+  },
+  map: () => map, bukaPeta: () => showTab('map'),
+});
 const dataPage = $('dataPage');
 dataPage.addEventListener('input', ev => {
   if (ev.target.id === 'p-nama') { S.profile.nama = ev.target.value; saveSoon(); }
@@ -1542,6 +1567,7 @@ dataPage.addEventListener('click', async ev => {
   else if (a === 'upd') manualUpdate(b);
   else if (a.startsWith('ai')) aiAction(a, b);
   else if (a === 'layout') openLayout();
+  else if (a.startsWith('pd:')) { if (window.PusatData) PusatData.buka(a.slice(3)); else toast('Pusat Data belum termuat. Muat ulang aplikasi.'); }
   else if (a === 'zip' || a === 'zip-share') exportZip(a === 'zip-share');
   else if (a === 'shp') exportSHP();
   else if (a === 'kmz') exportKMZ();
