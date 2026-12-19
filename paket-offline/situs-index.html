@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Peta Offline</title>
+<style>
+  :root { color-scheme: light dark; --bg:#eef2f1; --fg:#13201a; --card:#fff; --line:#cfd7cf; --accent:#2b6a4f; --muted:#58665d; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#101411; --fg:#e3ece5; --card:#19201b; --line:#334036; --accent:#6cc39a; --muted:#9fb0a4; } }
+  body { margin:0; font:15px/1.5 system-ui,"Segoe UI",Roboto,sans-serif; background:var(--bg); color:var(--fg); }
+  main { max-width:760px; margin:0 auto; padding:24px 16px 48px; }
+  h1 { margin:0 0 4px; font-size:24px; } p { margin:6px 0; } .m { color:var(--muted); font-size:13.5px; }
+  .kartu { display:block; background:var(--card); border:1px solid var(--line); border-radius:14px; padding:16px; margin:14px 0; color:inherit; text-decoration:none; }
+  .kartu:hover { border-color:var(--accent); } .kartu b { font-size:18px; color:var(--accent); }
+  button { font:inherit; border:0; border-radius:10px; padding:10px 16px; background:var(--accent); color:#fff; cursor:pointer; }
+  button:disabled { opacity:.7; cursor:default; }
+  .st { font-size:13.5px; margin:4px 0; } .ok { color:#2b7a4b; font-weight:600; }
+  .bar { height:8px; border-radius:6px; background:var(--line); overflow:hidden; margin:8px 0; } .bar i { display:block; height:100%; width:0; background:var(--accent); transition:width .2s; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Peta Offline</h1>
+  <p class="m">Berjalan dari komputer ini saja, tanpa internet dan tanpa server luar.</p>
+  <a class="kartu" href="peta-survey/"><b>Peta Survei</b><p>Pemetaan lapangan: titik, garis, area, foto, layer tematik, layout peta, Pusat Data.</p><p class="st" id="s-peta">Memeriksa...</p></a>
+  <a class="kartu" href="kehati/"><b>Survei KEHATI</b><p>Survei keanekaragaman hayati: pengamatan satwa dan tumbuhan, analisis, daftar jenis, Pusat Data.</p><p class="st" id="s-kehati">Memeriksa...</p></a>
+  <p><button id="siap" type="button">Siapkan keduanya untuk offline sekarang</button></p>
+  <div class="bar" id="bar" hidden><i id="bari"></i></div>
+  <p class="m" id="info">Tombol ini menyimpan kedua aplikasi, daftar jenis, dan model AI identifikasi ke browser ini (sekitar 110 MB dari komputer ini sendiri). Cukup sekali per browser; sesudahnya aplikasi tetap terbuka walau server ini dimatikan.</p>
+  <p class="m"><b>Data survei</b> tersimpan di browser ini dan terpisah dari versi web (alamat berbeda). Pindahkan lewat <i>Data &rarr; Cadangan .json</i> lalu <i>Pilih file cadangan</i>. Peta dasar satelit baru tampil offline untuk area yang pernah dibuka di aplikasi.</p>
+</main>
+<script>
+const APPS = [['peta', 'peta-survey'], ['kehati', 'kehati']];
+const $ = id => document.getElementById(id);
+const tunggu = ms => new Promise(r => setTimeout(r, ms));
+
+async function status() {
+  let siap = 0;
+  for (const [id, dir] of APPS) {
+    const el = $('s-' + id);
+    try { const r = await navigator.serviceWorker.getRegistration('/' + dir + '/'); const ok = !!(r && r.active); if (ok) siap++; el.innerHTML = ok ? '<span class="ok">Siap offline</span>' : 'Belum disiapkan untuk offline'; }
+    catch (e) { el.textContent = 'Browser ini tidak mendukung mode offline'; }
+  }
+  return siap;
+}
+
+function muat(dir) {
+  return new Promise(res => {
+    const f = document.createElement('iframe');
+    f.src = '/' + dir + '/'; f.style.cssText = 'position:fixed;width:1px;height:1px;left:-9px;top:-9px;border:0;opacity:0';
+    f.addEventListener('load', () => res(f), { once: true }); document.body.appendChild(f);
+  });
+}
+
+/* Berkas data/model/AI disimpan service worker saat pertama dipakai. Diminta lewat iframe supaya dilewatkan service worker aplikasinya. */
+async function panaskan(f, daftar, kabar) {
+  const w = f.contentWindow;
+  await w.navigator.serviceWorker.ready;
+  if (!w.navigator.serviceWorker.controller) { f.contentWindow.location.reload(); await new Promise(r => f.addEventListener('load', r, { once: true })); }
+  let i = 0, gagal = 0;
+  const kerja = async () => { while (i < daftar.length) { const u = daftar[i++]; try { const r = await f.contentWindow.fetch('/' + u, { cache: 'no-cache' }); if (!r.ok) gagal++; else await r.arrayBuffer(); } catch (e) { gagal++; } kabar(); } };
+  await Promise.all([kerja(), kerja(), kerja()]);
+  /* Daftar ±500 ribu nama tempat untuk pencarian lokasi: disimpan aplikasi sendiri ke simpanan "nama-tempat". */
+  try { const nl = f.contentWindow.NamaLokal; if (nl) await nl.unduh(); } catch (e) { gagal++; }
+  return gagal;
+}
+
+$('siap').addEventListener('click', async ev => {
+  const b = ev.currentTarget; b.disabled = true; b.textContent = 'Menyiapkan ...'; $('bar').hidden = false;
+  const frames = [];
+  try {
+    const berkas = await fetch('berkas.json', { cache: 'no-cache' }).then(r => r.json()).catch(() => ({}));
+    const t0 = Date.now();
+    for (const [, dir] of APPS) frames.push(await muat(dir));
+    while (Date.now() - t0 < 120000 && (await status()) < APPS.length) await tunggu(1000);
+    const semua = APPS.map(([, dir]) => (berkas[dir] || []).map(p => dir + '/' + p));
+    const total = semua.reduce((a, l) => a + l.length, 0); let selesai = 0, gagal = 0;
+    const kabar = () => { selesai++; $('bari').style.width = (100 * selesai / Math.max(1, total)) + '%'; $('info').textContent = `Menyimpan data dan model: ${selesai} dari ${total} berkas ...`; };
+    for (let i = 0; i < frames.length; i++) gagal += await panaskan(frames[i], semua[i], kabar);
+    $('bari').style.width = '100%';
+    $('info').textContent = gagal ? `Selesai, tetapi ${gagal} berkas gagal disimpan. Klik tombol sekali lagi.` : 'Selesai. Kedua aplikasi sudah siap dipakai tanpa internet.';
+  } catch (e) { $('info').textContent = 'Gagal menyiapkan: ' + e.message; }
+  frames.forEach(f => f.remove()); b.disabled = false; b.textContent = 'Siapkan keduanya untuk offline sekarang'; status();
+});
+if ('serviceWorker' in navigator) status(); else document.querySelectorAll('.st').forEach(e => e.textContent = 'Browser ini tidak mendukung mode offline');
+</script>
+</body>
+</html>

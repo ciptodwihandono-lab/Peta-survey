@@ -1,0 +1,38 @@
+PETA OFFLINE: Peta Survei + Survei KEHATI di satu komputer, tanpa internet
+=========================================================================
+
+MEMULAI
+  1. Klik dua kali  jalankan.bat . Jendela hitam terbuka dan browser membuka http://localhost:8765/
+  2. Di halaman itu klik "Siapkan keduanya untuk offline sekarang" (sekali per browser).
+  3. Selesai. Sesudahnya kedua aplikasi tetap terbuka walau jendela server ditutup,
+     bahkan tanpa internet (disimpan di browser lewat service worker).
+
+PINTASAN (opsional)
+  install.bat   membuat pintasan "Peta Offline" di Desktop. Tidak mengubah pengaturan Windows lain.
+
+MEMASANG SEBAGAI APLIKASI
+  Di Chrome/Edge buka salah satu aplikasi, lalu menu "Pasang aplikasi". Ikonnya muncul di Start/Desktop
+  dan berjalan seperti program biasa.
+
+MEMPERBARUI
+  update.bat    menyalin versi terbaru aplikasi dari folder pengembangan di komputer ini
+                (D:\Peta-survey dan D:\deha). Tutup jendela server dulu. Buka aplikasi sekali saat
+                server menyala agar browser mengambil berkas yang baru.
+                Di komputer lain: salin ulang seluruh folder ini dari komputer utama.
+
+HAL YANG PERLU DIKETAHUI
+  * Data survei tersimpan di browser dan terpisah dari versi web (alamat berbeda). Pindahkan lewat
+    Data > Cadangan .json, lalu di tempat tujuan Data > Pilih file cadangan.
+  * Peta dasar satelit/jalan baru tampil offline untuk area yang pernah dibuka atau diunduh lewat
+    fitur peta offline di aplikasi. Unduh area survei sebelum ke lapangan.
+  * Nama tempat (500 ribu nama), model AI identifikasi, layer tematik, dan Pusat Data sudah ada di dalam paket.
+  * Server hanya menerima sambungan dari komputer ini (127.0.0.1) dan tidak mengirim apa pun keluar.
+  * Port 8765. Bila terpakai program lain: set PETA_PORT=8766 lalu jalankan jalankan.bat.
+  * Tanpa Node.js, jalankan.bat otomatis memakai PowerShell bawaan Windows.
+
+ISI FOLDER
+  jalankan.bat   memulai server lokal
+  install.bat    membuat pintasan Desktop
+  update.bat     memperbarui isi paket
+  server\        server (Node dan PowerShell)
+  situs\         halaman awal, peta-survey\ , kehati\
